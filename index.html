@@ -1,0 +1,206 @@
+<!--
+Single-file responsive website for: Clothes, Food items, and Jewelry.
+Instructions:
+- Save this as `index.html` and open in a browser.
+- Replace placeholder images (picsum.photos) with your own product images.
+- Edit `products` array in the script to add/remove products or change prices.
+- This is a simple static site (no backend). For checkout or cart persistence you'd add a backend or localStorage enhancements.
+-->
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Rakarakla - Clothes · Food · Jewelry</title>
+  <style>
+    :root{--accent:#ff6f61;--muted:#666;--card:#fff;--bg:#f7f7f9}
+    *{box-sizing:border-box}
+    body{font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial; margin:0; background:var(--bg); color:#222}
+    header{background:linear-gradient(90deg,#fff 0 60%, #fff); padding:18px 20px; box-shadow:0 2px 6px rgba(0,0,0,.04); position:sticky; top:0; z-index:10}
+    .container{max-width:1100px;margin:0 auto}
+    .nav{display:flex;gap:20px;align-items:center;justify-content:space-between}
+    .brand{font-weight:700;font-size:20px;color:var(--accent)}
+    .filters{display:flex;gap:8px;align-items:center}
+    .btn{background:var(--accent);color:#fff;padding:8px 12px;border-radius:10px;border:none;cursor:pointer}
+    .chip{background:#fff;padding:8px 12px;border-radius:999px;border:1px solid #eee;cursor:pointer}
+
+    main{padding:28px 20px}
+    .hero{background:#fff;border-radius:12px;padding:20px;margin-bottom:18px;display:flex;gap:20px;align-items:center}
+    .hero-left{flex:1}
+    .hero-right{width:260px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+
+    .card{background:var(--card);border-radius:10px;padding:12px;box-shadow:0 6px 18px rgba(0,0,0,.04);border:1px solid #f1f1f1}
+    .pimg{width:100%;height:160px;object-fit:cover;border-radius:8px}
+    .title{font-weight:600;margin-top:8px}
+    .price{color:var(--accent);font-weight:700}
+    .muted{color:var(--muted);font-size:13px}
+
+    footer{padding:20px;text-align:center;color:#666}
+
+    /* modal */
+    .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:20px}
+    .modal.open{display:flex}
+    .modal-card{background:#fff;padding:18px;border-radius:12px;max-width:760px;width:100%;display:flex;gap:18px}
+    .modal-card img{width:360px;height:360px;object-fit:cover;border-radius:10px}
+    .modal-info{flex:1}
+
+    /* responsive */
+    @media (max-width:700px){.hero{flex-direction:column}.modal-card{flex-direction:column}.modal-card img{width:100%;height:240px}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <div class="brand">Rakarakla</div>
+      <div style="display:flex;gap:12px;align-items:center">
+        <div class="filters">
+          <button class="chip" data-cat="all">All</button>
+          <button class="chip" data-cat="clothes">Clothes</button>
+          <button class="chip" data-cat="food">Food</button>
+          <button class="chip" data-cat="jewelry">Jewelry</button>
+        </div>
+        <button class="btn" id="viewCart">Cart (0)</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-left">
+        <h1>Collection of Clothes, Food & Jewelry</h1>
+        <p class="muted">Variety of products — simple interface. Click a product to start.</p>
+        <div style="margin-top:12px">
+          <input id="search" placeholder="Search product" style="padding:10px;border-radius:8px;border:1px solid #ddd;width:60%">
+          <button class="btn" id="searchBtn">Search</button>
+        </div>
+      </div>
+      <div class="hero-right">
+        <div style="background:#fff;padding:14px;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.03)">
+          <h3 style="margin:0 0 8px 0">Today's Special</h3>
+          <p class="muted">Hot deals and trending items.</p>
+          <div style="margin-top:8px"><strong>Masala Dosa - ₹120</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div id="productsGrid" class="grid"></div>
+    </section>
+  </main>
+
+  <div id="productModal" class="modal" role="dialog" aria-hidden="true">
+    <div class="modal-card">
+      <img id="modalImg" src="" alt="product image">
+      <div class="modal-info">
+        <h2 id="modalTitle"></h2>
+        <p id="modalCat" class="muted"></p>
+        <p id="modalDesc" class="muted"></p>
+        <p style="margin-top:12px"><span class="price" id="modalPrice"></span></p>
+        <div style="margin-top:14px;display:flex;gap:8px">
+          <button class="btn" id="addToCart">Add to Cart</button>
+          <button class="chip" id="closeModal">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <div class="container">
+      <p>© 2025 Rakarakla — Clothes · Food · Jewelry</p>
+    </div>
+  </footer>
+
+  <script>
+    // Sample product data: change or expand as needed.
+    const products = [
+      {id:1, title:'Cotton Kurta - L', category:'clothes', price:899, img:'https://picsum.photos/seed/kurta/600/400', desc:'Comfortable cotton kurta.'},
+      {id:2, title:'Silk Saree - Red', category:'clothes', price:2499, img:'https://picsum.photos/seed/saree/600/400', desc:'Elegant silk saree for festive occasions.'},
+      {id:3, title:'Gourmet Biryani Box', category:'food', price:299, img:'https://picsum.photos/seed/biryani/600/400', desc:'Delicious hand-cooked biryani.'},
+      {id:4, title:'Chole Bhature Combo', category:'food', price:179, img:'https://picsum.photos/seed/chole/600/400', desc:'North Indian favorite combo.'},
+      {id:5, title:'Gold Plated Necklace', category:'jewelry', price:1299, img:'https://picsum.photos/seed/necklace/600/400', desc:'Attractive gold-plated necklace.'},
+      {id:6, title:'Silver Ring', category:'jewelry', price:599, img:'https://picsum.photos/seed/ring/600/400', desc:'Stylish silver ring.'}
+    ];
+
+    let cart = [];
+
+    const grid = document.getElementById('productsGrid');
+    const chips = document.querySelectorAll('.chip');
+    const searchInput = document.getElementById('search');
+    const searchBtn = document.getElementById('searchBtn');
+    const viewCartBtn = document.getElementById('viewCart');
+
+    function renderProducts(list){
+      grid.innerHTML = '';
+      list.forEach(p=>{
+        const el = document.createElement('div'); el.className='card';
+        el.innerHTML = `
+          <img loading="lazy" class="pimg" src="${p.img}" alt="${p.title}">
+          <div class="title">${p.title}</div>
+          <div class="muted">${p.category}</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
+            <div class="price">₹${p.price}</div>
+            <div style="display:flex;gap:8px">
+              <button class="chip" onclick="openModal(${p.id})">Details</button>
+              <button class="btn" onclick="addToCart(${p.id})">Add</button>
+            </div>
+          </div>
+        `;
+        grid.appendChild(el);
+      })
+    }
+
+    function filterBy(cat){
+      if(cat==='all') renderProducts(products);
+      else renderProducts(products.filter(p=>p.category===cat));
+    }
+
+    chips.forEach(c=>c.addEventListener('click',()=>{ filterBy(c.dataset.cat); }));
+    searchBtn.addEventListener('click',()=>{ const q=searchInput.value.trim().toLowerCase(); renderProducts(products.filter(p=>p.title.toLowerCase().includes(q) || p.desc.toLowerCase().includes(q))); });
+
+    // modal
+    const modal = document.getElementById('productModal');
+    const modalImg = document.getElementById('modalImg');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalCat = document.getElementById('modalCat');
+    const modalDesc = document.getElementById('modalDesc');
+    const modalPrice = document.getElementById('modalPrice');
+    const closeModalBtn = document.getElementById('closeModal');
+    const addToCartBtn = document.getElementById('addToCart');
+
+    function openModal(id){
+      const p = products.find(x=>x.id===id); if(!p) return;
+      modalImg.src = p.img; modalTitle.textContent = p.title; modalCat.textContent = p.category; modalDesc.textContent = p.desc; modalPrice.textContent = '₹'+p.price;
+      addToCartBtn.dataset.id = id;
+      modal.classList.add('open'); modal.setAttribute('aria-hidden','false');
+    }
+    closeModalBtn.addEventListener('click',()=>{ modal.classList.remove('open'); modal.setAttribute('aria-hidden','true'); });
+    modal.addEventListener('click',(e)=>{ if(e.target===modal) { modal.classList.remove('open'); modal.setAttribute('aria-hidden','true'); } });
+
+    function addToCart(id){
+      const p = products.find(x=>x.id===id); if(!p) return;
+      const found = cart.find(c=>c.id===id);
+      if(found) found.qty +=1; else cart.push({id:p.id,title:p.title,price:p.price,qty:1});
+      updateCartUI();
+      alert(p.title+ ' added to cart');
+    }
+    addToCartBtn.addEventListener('click',()=>{ addToCart(parseInt(addToCartBtn.dataset.id)); modal.classList.remove('open'); });
+
+    function updateCartUI(){
+      const totalItems = cart.reduce((s,i)=>s+i.qty,0);
+      viewCartBtn.textContent = `Cart (${totalItems})`;
+    }
+
+    viewCartBtn.addEventListener('click',()=>{
+      if(cart.length===0){ alert('Your cart is empty'); return; }
+      // Simple cart summary prompt (replace with a nicer UI if wanted)
+      let msg = 'Cart:\n'; let total=0; cart.forEach(i=>{ msg += `${i.title} x ${i.qty} = ₹${i.qty*i.price}\n`; total += i.qty*i.price; }); msg += `Total: ₹${total}`;
+      alert(msg);
+    });
+
+    // initial render
+    renderProducts(products);
+  </script>
+</body>
+</html>
